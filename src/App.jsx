@@ -21,13 +21,19 @@ function loadSaved() {
   return { name: g.name, a: cloneFrame(g.a), b: cloneFrame(g.b), goldfish: true }
 }
 
-function initialCode() {
+function codeFromHash() {
   const m = /[#&]code=([A-Za-z0-9-]+)/.exec(window.location.hash)
   if (m) {
     try { localStorage.setItem(CODE_KEY, m[1]) } catch { /* private mode */ }
     history.replaceState(null, '', window.location.pathname + window.location.search)
     return m[1]
   }
+  return null
+}
+
+function initialCode() {
+  const fromLink = codeFromHash()
+  if (fromLink) return fromLink
   try { return localStorage.getItem(CODE_KEY) || '' } catch { return '' }
 }
 
@@ -52,6 +58,13 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ name, goldfish, sprite: encodeSprite(a, b) })) } catch { /* ignore */ }
   }, [name, a, b, goldfish])
+
+  // opening the magic link while the app is already open in this tab
+  useEffect(() => {
+    const onHash = () => { const c = codeFromHash(); if (c) setCode(c) }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
 
   const frame = tab === 0 ? a : b
   const setFrame = tab === 0 ? setA : setB
